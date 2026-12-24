@@ -31,4 +31,6 @@ public record OrderResponse(
     string? TrackingCode, DateTime? ShippedAt, DateTime? DeliveredAt,
     ShippingAddressResponse ShippingAddress,
     List<OrderItemResponse> Items,
-    DateTime? PaymentExpiresAt = null);      // hạn thanh toán (chỉ đơn VNPAY mới có)
+    DateTime? PaymentExpiresAt = null,      // hạn thanh toán (chỉ đơn VNPAY mới có)
+    DateTime? CancelledAt = null,
+    string? CancelReason = null);

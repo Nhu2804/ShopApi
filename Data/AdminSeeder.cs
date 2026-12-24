@@ -22,23 +22,23 @@ public static class AdminSeeder
 
         var user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
 
-        if (user is null)
+        // Email đã tồn tại thì KHÔNG sửa gì (không nâng quyền, không đổi mật khẩu)
+        if (user is not null)
         {
-            db.Users.Add(new User
-            {
-                Email = email,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
-                Role = UserRoles.Admin
-            });
+            if (user.Role != UserRoles.Admin)
+                app.Logger.LogWarning(
+                    "Email {Email} đã tồn tại với quyền {Role}, bỏ qua seed Admin. Hãy đổi Admin:Email trong cấu hình.",
+                    email, user.Role);
+            return;
         }
-        else if (user.Role != UserRoles.Admin)
+
+        // Chưa có thì tạo Admin mới
+        db.Users.Add(new User
         {
-            user.Role = UserRoles.Admin;     // email đã đăng ký thường thì nâng lên Admin
-        }
-        else
-        {
-            return;                  // đã là Admin, không làm gì
-        }
+            Email = email,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+            Role = UserRoles.Admin
+        });
 
         await db.SaveChangesAsync();
     }

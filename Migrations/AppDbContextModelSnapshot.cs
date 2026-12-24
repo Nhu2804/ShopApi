@@ -133,6 +133,13 @@ namespace ShopApi.B2.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -202,6 +209,8 @@ namespace ShopApi.B2.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("PaymentMethod", "Status", "PaymentExpiresAt");
 
                     b.ToTable("Orders", (string)null);
                 });

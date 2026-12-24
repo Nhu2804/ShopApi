@@ -31,7 +31,7 @@ public class ReportService : IReportService
 
         // Gom theo ngày/tháng GIỜ VIỆT NAM: cộng 7 tiếng vào giờ UTC rồi lấy ngày
         var buckets = rows
-            .GroupBy(r => Format(DateOnly.FromDateTime(r.CreatedAt + VnOffset), mode))
+            .GroupBy(r => Format(DateOnly.FromDateTime(r.RevenueAt + VnOffset), mode))
             .ToDictionary(g => g.Key, g => (Orders: g.Count(), Revenue: g.Sum(x => x.GoodsAmount)));
 
         // Liệt kê ĐỦ các kỳ trong khoảng; kỳ không có đơn thì là 0 (biểu đồ không bị đứt quãng)

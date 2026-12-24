@@ -20,7 +20,7 @@ public static class MockGatewayEndpoints
 {
     public static void MapMockGatewayEndpoints(this WebApplication app)
     {
-        var api = app.MapGroup("/mock-gateway/vnpay").WithTags("Mock Gateway (chỉ Development)");
+        var api = app.MapGroup("/mock-gateway/vnpay").WithTags("Mock Gateway");
 
         api.MapPost("/simulate", async (SimulatePaymentRequest req, IOptions<VnPayOptions> opts,
                                         IPaymentService svc, CancellationToken ct) =>

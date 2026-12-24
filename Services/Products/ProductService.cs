@@ -302,7 +302,7 @@ public class ProductService : IProductService
         row.CategoryId = (int?)ReadNumber(ws.Cell(r, 4), "CategoryId", whole: true, row.Messages);
 
         row.Stock = (int?)ReadNumber(ws.Cell(r, 5), "Stock", whole: true, row.Messages);
-        if (row.Stock is < 0) row.Messages.Add("Stock không được âm.");
+        if (row.Stock is < 0) row.Messages.Add("Stock không được âm."); 
 
         return row;
     }

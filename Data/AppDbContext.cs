@@ -96,6 +96,13 @@ public class AppDbContext : DbContext
                 v => v, v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
             e.Property(x => x.DeliveredAt).HasConversion(
                 v => v, v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
+
+            e.Property(x => x.PaymentExpiresAt).HasConversion(
+                v => v, v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
+            e.Property(x => x.CancelReason).HasMaxLength(200);
+            e.Property(x => x.CancelledAt).HasConversion(
+                v => v, v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
+            e.HasIndex(x => new { x.PaymentMethod, x.Status, x.PaymentExpiresAt });   
         });
 
         modelBuilder.Entity<OrderItem>(e =>

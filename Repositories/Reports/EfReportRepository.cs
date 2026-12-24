@@ -13,24 +13,48 @@ public class EfReportRepository : IReportRepository
     //  - VNPAY: tiền vào từ khi cổng xác nhận (Paid, Shipped, Delivered)
     //  - COD: tiền mặt chỉ thu khi giao thành công (Delivered)
     // IgnoreQueryFilters: sản phẩm đã xóa mềm vẫn được tính trong thống kê
-    private IQueryable<Order> CountedOrders(DateTime fromUtc, DateTime toUtc) =>
-        _db.Orders.IgnoreQueryFilters().AsNoTracking()
-            .Where(o => o.CreatedAt >= fromUtc && o.CreatedAt < toUtc
-                     && ((o.PaymentMethod == PaymentMethod.VNPAY
-                            && (o.Status == OrderStatus.Paid
-                             || o.Status == OrderStatus.Shipped
-                             || o.Status == OrderStatus.Delivered))
-                      || (o.PaymentMethod == PaymentMethod.COD
-                            && o.Status == OrderStatus.Delivered)));
+    private IQueryable<Order> CountedOrders(DateTime fromUtc, DateTime toUtc)
+    {
+        return
+            from o in _db.Orders.IgnoreQueryFilters().AsNoTracking()
+
+                // Chỉ lấy đơn đã thu được tiền
+            where
+                (o.PaymentMethod == PaymentMethod.COD && o.Status == OrderStatus.Delivered)
+                ||
+                (o.PaymentMethod == PaymentMethod.VNPAY
+                    && (o.Status == OrderStatus.Paid || o.Status == OrderStatus.Shipped || o.Status == OrderStatus.Delivered))
+
+            // Ngày ghi nhận doanh thu: COD = ngày giao, VNPAY = ngày thanh toán (thiếu thì lấy ngày đặt)
+            let revenueAt = o.PaymentMethod == PaymentMethod.COD
+                ? (o.DeliveredAt ?? o.CreatedAt)
+                : (_db.PaymentTransactions
+                      .Where(t => t.OrderId == o.Id && t.Status == PaymentTransactionStatus.Success)
+                      .Min(t => t.PaidAt) ?? o.CreatedAt)
+
+            // Lọc theo khoảng thời gian
+            where revenueAt >= fromUtc && revenueAt < toUtc
+
+            select o;
+    }
 
     public async Task<List<OrderRevenueRow>> GetRevenueRowsAsync(DateTime fromUtc, DateTime toUtc, CancellationToken ct)
     {
-        // Chỉ lấy 3 cột cần thiết, phép trừ làm trong code (SQLite trừ decimal trong SQL không ổn định)
         var rows = await CountedOrders(fromUtc, toUtc)
-            .Select(o => new { o.CreatedAt, o.TotalAmount, o.ShippingFee })
+            .Select(o => new
+            {
+                // PHẢI giống hệt biểu thức revenueAt ở trên
+                RevenueAt = o.PaymentMethod == PaymentMethod.COD
+                    ? (o.DeliveredAt ?? o.CreatedAt)
+                    : (_db.PaymentTransactions
+                          .Where(t => t.OrderId == o.Id && t.Status == PaymentTransactionStatus.Success)
+                          .Min(t => t.PaidAt) ?? o.CreatedAt),
+                o.TotalAmount,
+                o.ShippingFee
+            })
             .ToListAsync(ct);
 
-        return rows.Select(r => new OrderRevenueRow(r.CreatedAt, r.TotalAmount - r.ShippingFee)).ToList();
+        return rows.Select(r => new OrderRevenueRow(r.RevenueAt, r.TotalAmount - r.ShippingFee)).ToList();
     }
 
     public async Task<List<SoldItemRow>> GetSoldItemsAsync(DateTime fromUtc, DateTime toUtc, CancellationToken ct)

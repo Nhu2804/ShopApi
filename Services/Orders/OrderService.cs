@@ -170,7 +170,7 @@ public class OrderService : IOrderService
         o.TrackingCode, o.ShippedAt, o.DeliveredAt,
         new ShippingAddressResponse(o.ShipName, o.ShipPhone, o.ShipStreet, o.ShipWard, o.ShipDistrict, o.ShipCity),
         o.Items.Select(i => new OrderItemResponse(i.ProductId, i.Product?.Name, i.Quantity, i.UnitPrice)).ToList(),
-        o.PaymentExpiresAt);
+        o.PaymentExpiresAt, o.CancelledAt, o.CancelReason);
 
     // Hoàn kho: cộng lại số lượng của từng dòng (dùng chung cho Admin hủy và User hủy)
     private static void Restock(Order order)
@@ -224,7 +224,9 @@ public class OrderService : IOrderService
         if (order.Status == OrderStatus.Paid && order.PaymentMethod == PaymentMethod.VNPAY)
             await _repo.MarkSuccessfulPaymentsForRefundAsync(order.Id, ct);
 
-        Restock(order);                       
+        Restock(order);
+        order.CancelledAt = DateTime.UtcNow;
+        order.CancelReason = CancelReasons.Customer;
         order.Status = OrderStatus.Cancelled; 
 
         // Hủy đơn, hoàn kho và đánh dấu hoàn tiền lưu trong MỘT transaction.
@@ -277,6 +279,8 @@ public class OrderService : IOrderService
         {
             case OrderStatus.Cancelled:
                 Restock(order);                       // hoàn kho
+                order.CancelledAt = now;                     
+                order.CancelReason = CancelReasons.Admin;
                 // Đơn đã trả tiền online mà bị hủy: ghi nhận cần hoàn tiền (order.Status lúc này vẫn là trạng thái cũ)
                 if (order.Status == OrderStatus.Paid && order.PaymentMethod == PaymentMethod.VNPAY)
                     await _repo.MarkSuccessfulPaymentsForRefundAsync(order.Id, ct);
@@ -314,7 +318,9 @@ public class OrderService : IOrderService
             || order.PaymentExpiresAt > nowUtc)
             return false;
 
-        Restock(order);                          // hoàn kho (hàm có sẵn)
+        Restock(order);                          // hoàn kho 
+        order.CancelledAt = nowUtc;
+        order.CancelReason = CancelReasons.PaymentExpired;
         order.Status = OrderStatus.Cancelled;
 
         // Khách vừa thanh toán cùng lúc: concurrency token trên Status chặn, đơn giữ nguyên

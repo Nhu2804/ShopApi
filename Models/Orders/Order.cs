@@ -34,6 +34,8 @@ public class Order
     public string? TrackingCode { get; set; }                       // mã vận đơn (gán khi chuyển sang Shipped)
     public DateTime? ShippedAt { get; set; }                        // giờ giao cho vận chuyển (UTC)
     public DateTime? DeliveredAt { get; set; }                      // giờ khách nhận hàng (UTC)
+    public DateTime? CancelledAt { get; set; }
+    public string? CancelReason { get; set; }
 }
 
 // Một dòng trong đơn: "sản phẩm nào, mua bao nhiêu, giá bao nhiêu"
@@ -58,4 +60,11 @@ public enum PaymentMethod
 {
     COD,
     VNPAY
+}
+
+public static class CancelReasons
+{
+    public const string Customer = "Khách hàng tự hủy";
+    public const string Admin = "Cửa hàng hủy đơn";
+    public const string PaymentExpired = "Quá hạn thanh toán VNPAY";
 }
